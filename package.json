@@ -1,22 +1,19 @@
 {
-	"name": "crename",
-	"version": "2.0.0",
-	"description": "Custom Rename CLI with Options and Arguments.",
-	"main": "bin/crename.js",
-	"bin": {
-		"crename": "./bin/crename.js"
-	},
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/m-grohs/crename.git"
-	},
-	"scripts": {
-		"test": "node ./bin/crename.js"
-	},
-	"author": "m.grohs",
-	"license": "MIT",
-	"type": "module",
-	"dependencies": {
-		"@inquirer/prompts": "^5.3.2"
-	}
+  "name": "crename",
+  "version": "3.0.0",
+  "description": "Custom Rename CLI with Options and Arguments to rename Files or Folders in a specific way.",
+  "main": "bin/crename.js",
+  "bin": {
+    "crename": "./bin/crename.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/m-grohs/crename.git"
+  },
+  "scripts": {
+    "test": "node ./bin/crename.js"
+  },
+  "author": "m.grohs",
+  "license": "MIT",
+  "type": "module"
 }

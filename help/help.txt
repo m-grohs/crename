@@ -1,4 +1,4 @@
-crename - Custom Rename CLI v2.0.0 (2024 August) (c) M.Groß
+crename - Custom Rename CLI v3.0.0 (c) M.Groß (2024-2026)
 
 A Custom Rename CLI that provides specific Ways to batch rename Files/Folders with custom Names and sequential Numbering.
 For Example: FolderName001, FolderName002, ...
@@ -11,10 +11,13 @@ Options:
 
 -d, --default       Runs with the Default Option
 
+-n, --dry-run       Simulate the renaming without mutations
+
 Command Examples:
 crename -d
 crename --custom
 crename -h default
-crename -h custom
+crename -hn custom
+crename -c "Some Custom Name" 42 --dry-run
 
 For more information, visit: https://www.github.com/m-grohs/crename

@@ -1,0 +1,19 @@
+crename - Custom Rename CLI v3.0.0 (c) M.Groß (2024-2026)
+
+Help Page for the --dry-run Flag:
+
+Usage:
+crename --dry-run [Command] [Args]
+
+The Dry-Run Flag simulates the execution of a Rename Command without making any actual changes.
+It shows what Files or Folders would be renamed and how their Names would look after the Operation.
+This Flag can be combined with other Commands to preview the Result before applying it.
+
+Note: No Files or Folders are renamed while this Flag is active.
+This Flag does not modify any Data on Disk.
+
+Examples:
+crename --dry-run
+crename --dry-run --custom "Picture " 10
+crename -n -d "Chapter "
+crename --custom "File " 1 --dry-run

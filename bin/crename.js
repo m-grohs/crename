@@ -1,214 +1,216 @@
-#! /usr/bin/env node
-'use strict';
+#!/usr/bin/env node
+import { readdir, rename, access, readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { extname } from "node:path";
+import { stdin, stdout } from "node:process";
+import readline from "node:readline";
+import { parseArgs } from "node:util";
 
-import { parseArgs } from 'node:util';
-import { readdir, readFile, rename, renameSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, extname, join } from 'node:path';
-import { confirm, input, select } from '@inquirer/prompts';
-import { options } from '../src/options.js';
-
-(async () => {
-	const { values, positionals } = parseArgs({ options, allowPositionals: true });
-
-	// Check for Flags and Arguments
-	if (Object.keys(values).length === 0) {
-		const answer = await select({
-			message: 'Pick Renaming Operation:',
-			choices: [
-				{ name: 'Default Rename for Folders', value: 'default' },
-				{ name: 'Custom Rename for Files', value: 'custom' }
-			]
-		});
-
-		if (answer === 'default') {
-			defaultRename();
-		}
-
-		if (answer === 'custom') {
-			customRename([]);
-		}
-	}
-
-	if (Object.keys(values).length >= 1) {
-		// Flags -c and -d cant exits at the same time
-		if ('custom' in values && 'default' in values) {
-			console.error('Flags --custom/-c and --default/-d can not be used together.\n');
-			process.exit(9);
-		}
-
-		// Flag --help read global help file only when there is no arg
-		// otherwise show specific help files to other commands.
-		if ('help' in values && Object.keys(values).length === 1) {
-			const arg = positionals;
-			const helpFile = getHelpFile(arg[0]);
-
-			readFile(helpFile, 'utf-8', (err, data) => {
-				if (err) console.log(err);
-				console.log(data);
-				process.exitCode = 0;
-			});
-		}
-
-		if ('default' in values) {
-			defaultRename(positionals);
-		}
-
-		if ('custom' in values) {
-			customRename(positionals);
-		}
-	}
-})();
-
-function getHelpFile(arg) {
-	const __fileName = fileURLToPath(import.meta.url);
-	const __dirname = dirname(__fileName);
-
-	let fileName = 'help.txt';
-
-	if (arg === 'default') {
-		fileName = 'help_default.txt';
-	}
-
-	if (arg === 'custom') {
-		fileName = 'help_custom.txt';
-	}
-
-	return join(__dirname, '..', 'help', fileName);
+// Helper Functions
+function isTTY() {
+  return stdin.isTTY;
 }
 
-async function defaultRename(args) {
-	const cwd = process.cwd();
-	const startTime = new Date();
-
-	// Check for No or Empty Arguments
-	if (!args || args.length === 0) args = ['Chapter '];
-
-	// Check for more Arguments
-	if (args.length > 1) {
-		console.log(`\nOnly one argument is allowed. Ignored Argument(s): ${args.slice(1)}\n`);
-		process.exit(9);
-	}
-
-	const confirmation = await confirm({
-		message: 'This will rename all existing Folders in the current Directory.\nAre you sure you want to continue?',
-		default: true
-	});
-
-	if (confirmation) {
-		console.log('\nStarting Default Renaming Process...\n');
-
-		readdir(cwd, (err, files) => {
-			if (err) throw err;
-
-			for (const file of files) {
-				// Get file extension to only rename Folders
-				const fileExt = extname(file);
-
-				if (!fileExt) {
-					// Get Folder Number with Regex and construct new Name
-					const chapNum = file.match(/\d+(?!.*\d)/);
-
-					// Exit when there is no Number to use
-					if (!chapNum) {
-						console.log(`"${file}" has no Number. Aborting...\n`);
-						process.exit(9);
-					}
-					const newName = args[0] + chapNum[0];
-					rename(file, newName, (err) => {
-						if (err) throw err;
-					});
-					console.log(`"${file}" renamed to: "${newName}"`);
-				}
-			}
-			const endTime = new Date();
-			const timeDiff = (endTime - startTime) / 1000;
-			console.log(`\nDefault Renaming took ${timeDiff}s to complete.\n`);
-		});
-	}
-
-	process.exitCode = 0;
+function die(msg, code = 1) {
+  console.error(msg);
+  process.exit(code);
 }
 
-async function customRename(args) {
-	const cwd = process.cwd();
-	let baseName, baseNum;
-
-	// Check for Arguments
-	if (args.length < 1) {
-		// baseName does not need a type check. string and number are both valid
-		baseName = await input({
-			message: "Enter base naming scheme i.e. 'B99S1':"
-		});
-
-		baseNum = await input({
-			message: "Enter starting number i.e. '1':"
-		});
-
-		if (!checkType(baseNum, 'number')) {
-			console.log('Starting Number needs to be a Number.\n');
-			process.exit(9);
-		}
-	}
-
-	// Exit if only one Argument is provided
-	if (args.length === 1) {
-		console.log(
-			'\nCustom Rename needs 2 Arguments.\nArg 1 specifies the base naming scheme i.e. "B99S1E".\nArg 2 specifies the Starting Number to count of from i.e. "1".\n'
-		);
-		process.exit(9);
-	}
-
-	if (args.length > 1) {
-		// Check that the 2nd Argument for Custom Rename is a valid Number
-		baseName = args[0];
-		baseNum = Number(args[1]);
-
-		if (checkType(baseNum, 'number') === false) {
-			console.log('Starting Number needs to be a Number and greater than 0.\n');
-			process.exit(9);
-		}
-	}
-
-	const confirmation = await confirm({
-		message: 'This will rename all existing Files in the current Directory.\nAre you sure you want to continue?',
-		default: true
-	});
-
-	if (confirmation) {
-		const startTime = new Date();
-
-		console.log('\nStarting Custom Rename Process...\n');
-
-		readdir(cwd, (err, files) => {
-			if (err) throw err;
-
-			for (const file of files) {
-				const fileExt = extname(file);
-
-				// Only rename Files with Extension to skip Folders
-				if (fileExt) {
-					const newName = baseName + baseNum + fileExt;
-					renameSync(file, newName);
-					console.log(`"${file}" renamed to: "${newName}"`);
-					baseNum++;
-				}
-			}
-			const endTime = new Date();
-			const timeDiff = (endTime - startTime) / 1000;
-			console.log(`\nCustom Renaming took ${timeDiff}s to complete.\n`);
-			process.exitCode = 0;
-		});
-	}
+async function exists(path) {
+  try {
+    await access(path, constants.F_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-// Checks if an input is a Number and greater than 0
-function checkType(ele, type) {
-	if (type === 'number') {
-		const num = Number(ele);
-		if (isNaN(num) || num < 1) {
-			return false;
-		}
-		return true;
-	}
+function getLastNumber(str) {
+  const match = str.match(/\d+(?!.*\d)/);
+  return match ? match[0] : null;
 }
+
+function ask(question) {
+  if (!isTTY()) {
+    die("Error: overwrite prompt requires an interactive terminal.");
+  }
+
+  const rl = readline.createInterface({ input: stdin, output: stdout });
+  return new Promise((resolve) =>
+    rl.question(question, (answer) => {
+      rl.close();
+      resolve(answer.trim());
+    }),
+  );
+}
+
+async function confirmOverwrite(name) {
+  const answer = await ask(`"${name}" already exists. Overwrite? [y/N]: `);
+  return /^y(es)?$/i.test(answer);
+}
+
+async function showHelp(topic = "help") {
+  const map = {
+    help: "../help/help.txt",
+    default: "../help/help_default.txt",
+    custom: "../help/help_custom.txt",
+    "dry-run": "../help/help_dry-run.txt",
+  };
+
+  const file = map[topic];
+  if (!file) die(`Unknown help topic: ${topic}`);
+
+  try {
+    const text = await readFile(file, "utf8");
+    console.log(text);
+  } catch {
+    die(`Missing help file: ${file}`);
+  }
+}
+
+// Default rename
+async function defaultRename({ baseName, dryRun }) {
+  const entries = await readdir(process.cwd(), { withFileTypes: true });
+
+  const dirs = entries
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort((a, b) => a.localeCompare(b));
+
+  for (const dir of dirs) {
+    const num = getLastNumber(dir);
+    if (!num) die(`"${dir}" has no Number. Aborting.`);
+
+    const newName = `${baseName}${num}`;
+
+    if (await exists(newName)) {
+      const ok = await confirmOverwrite(newName);
+      if (!ok) process.exit(0);
+    }
+
+    if (dryRun) {
+      console.log(`[dry-run] renaming "${dir}" → "${newName}"`);
+    } else {
+      await rename(dir, newName);
+      console.log(`renaming "${dir}" → "${newName}"`);
+    }
+  }
+}
+
+// Custom rename
+async function customRename({ baseName, startNum, dryRun }) {
+  if (startNum < 0) die("Starting Number must be >= 0.");
+
+  const entries = await readdir(process.cwd(), { withFileTypes: true });
+
+  const files = entries
+    .filter((e) => e.isFile())
+    .map((e) => e.name)
+    .sort((a, b) => a.localeCompare(b));
+
+  let counter = startNum;
+
+  for (const file of files) {
+    const ext = extname(file);
+    const newName = `${baseName}${counter}${ext}`;
+
+    if (await exists(newName)) {
+      const ok = await confirmOverwrite(newName);
+      if (!ok) process.exit(0);
+    }
+
+    if (dryRun) {
+      console.log(`[dry-run] renaming "${file}" → "${newName}"`);
+    } else {
+      await rename(file, newName);
+      console.log(`renaming "${file}" → "${newName}"`);
+    }
+
+    counter++;
+  }
+}
+
+// Main Logic
+async function main() {
+  const parsed = parseArgs({
+    args: process.argv.slice(2),
+    options: {
+      default: { type: "boolean", short: "d" },
+      custom: { type: "boolean", short: "c" },
+      help: { type: "boolean", short: "h" },
+      "dry-run": { type: "boolean", short: "n" },
+    },
+    allowPositionals: true,
+  });
+
+  const flags = parsed.values;
+  const positionals = parsed.positionals;
+
+  const modes = ["default", "custom", "help"].filter((m) => flags[m]);
+
+  // Interactive Fallback if no Args are present
+  if (process.argv.length <= 2) {
+    if (!isTTY()) die("No arguments provided and stdin is not interactive.");
+
+    console.log(
+      "Select mode:\n\n  1) Default rename\n  2) Custom rename\n  3) Help",
+    );
+    const choice = await ask("Choice: ");
+
+    if (choice === "1") {
+      await defaultRename({ baseName: "Chapter ", dryRun: false });
+      return;
+    }
+
+    if (choice === "2") {
+      const baseName = await ask("Name: ");
+      const startNum = Number(await ask("Starting Number: "));
+      await customRename({ baseName, startNum, dryRun: false });
+      return;
+    }
+
+    await showHelp();
+    return;
+  }
+
+  // Validate the Args
+  if (modes.length !== 1) {
+    await showHelp();
+    die("Exactly one mode flag is required.");
+  }
+
+  const dryRun = flags["dry-run"] === true;
+
+  // Execute the Flags
+  if (flags.help) {
+    const topic = positionals[0] || "help";
+    await showHelp(topic);
+    return;
+  }
+
+  if (flags.default) {
+    const baseName = positionals[0] ?? "Chapter ";
+    await defaultRename({ baseName, dryRun });
+    return;
+  }
+
+  if (flags.custom) {
+    if (positionals.length < 2) {
+      die("Custom rename requires: Name + starting Number");
+    }
+
+    const baseName = positionals[0];
+    const startNum = Number(positionals[1]);
+
+    if (Number.isNaN(startNum)) die("Starting Number must be numeric.");
+
+    await customRename({ baseName, startNum, dryRun });
+    return;
+  }
+}
+
+// Main Function
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

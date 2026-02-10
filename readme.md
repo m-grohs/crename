@@ -29,7 +29,8 @@ crename
 > The Renaming takes place in the current working Directory.
 
 > [!WARNING]
-> There is no Protection in place at the moment, so any Folder in the Directory will be renamed in the Default Option.
+> There is a Overwrite Protection in place but still be careful!
+> Use this tool at your own Risk!
 
 -   **Default Rename Option:**
     The Default Rename Option can take 1 Argument that it uses for the Base Name Scheme. 
@@ -48,6 +49,11 @@ crename
 -   **Help Page:**
     The main Help Page can be found with the flag --help or -h
     The Help Pages for the commands can be found with --help command
+
+-   **Dry-Run:**
+    For a simulated batch renaming the flag --dry-run or -n can be added to the command.
+    
+    For more Information use the help page for the Flag: crename --help dry-run
 
 To abort the process press CTRL+C
 

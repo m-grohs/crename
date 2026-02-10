@@ -1,9 +1,10 @@
-crename - Custom Rename CLI v2.0.0 (c) M.Groß
+crename - Custom Rename CLI v3.0.0 (c) M.Groß (2024-2026)
 
 Help Page for the --default Command:
 
 Usage:
 crename --default Arg
+crename -d Arg
 
 The Default Command takes in 1 Argument that specifies the Base Name Scheme for the renaming.
 Then it looks for the first Numbers it can find and uses those to complete the Naming.
@@ -13,6 +14,6 @@ Note: This Command ignores Files and only renames Folders.
 If u want Whitespace between the Base Name and the Number it must be included in the Argument
 
 Examples:
-crename 
-crename -d Folder 
-crename --default "Test " 
+crename
+crename -d Folder
+crename --default "Test "
