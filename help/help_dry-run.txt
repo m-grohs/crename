@@ -1,4 +1,4 @@
-crename - Custom Rename CLI v3.0.0 (c) M.Groß (2024-2026)
+crename - Custom Rename CLI (c) M.Groß (2024-2026)
 
 Help Page for the --dry-run Flag:
 
